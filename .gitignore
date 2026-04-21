@@ -55,6 +55,7 @@ application-secret.yml
 # =========================
 docker-compose.override.yml
 docker-compose.local.yml
+docker-compose.yml
 *.pid
 
 # If you want to hide all docker compose files (NOT recommended if main compose is needed)
