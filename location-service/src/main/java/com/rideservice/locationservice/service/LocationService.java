@@ -10,6 +10,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.domain.geo.GeoLocation;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -59,10 +60,41 @@ public class LocationService {
                 new Distance(radiusInKm, Metrics.KILOMETERS)
         );
 
-        GeoResults<RedisGeoCommands, GeoLocation<String>> results =
+        GeoResults<RedisGeoCommands.GeoLocation<String>> results =
+                redisTemplate.opsForGeo().radius(
+                        DRIVERS_GEO_KEY,
+                        searchArea,
+                        RedisGeoCommands.GeoRadiusCommandArgs.newGeoRadiusArgs()
+                                .includeCoordinates()
+                                .includeDistance()
+                                .sortAscending()
+                                .limit(10)
+                );
+
+        List<NearByDriverResponse> nearbyDrivers = new ArrayList<>();
+
+        if (results != null){
+            results.getContent().forEach(result -> {
+                RedisGeoCommands.GeoLocation<String> location = result.getContent();
+                nearbyDrivers.add(new NearByDriverResponse(
+                        location.getName(),
+                        location.getPoint().getY(),
+                        location.getPoint().getX(),
+                        result.getDistance().getValue()
+                ));
+            });
+        }
+        log.info("Found {} drivers nearby ", nearbyDrivers.size());
+        return nearbyDrivers;
     }
 
-
-
+    /**
+     * Remove drivers when they go offline
+     * Map to Redis ZREM commands
+     */
+    public void removeDriver(String driverId) {
+        log.info("Removing driver: {}", driverId);
+        redisTemplate.opsForGeo().remove(DRIVERS_GEO_KEY, driverId);
+    }
 
 }
